@@ -43,7 +43,7 @@ DEFAULT_OUT = HERE / "data"
 KG_DB = HERE.parent / "knowledge_graph" / "knowledge_graph.sqlite"
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 FTP_HTTPS = "https://ftp.ncbi.nlm.nih.gov"      # HTTPS mirror of ftp.ncbi.nlm.nih.gov
-UA = {"User-Agent": "single-cell-atlas-builder/0.1 (stage1 geo_download)"}
+UA = {"User-Agent": "biopipe/0.1 (stage1 geo_download)"}
 
 # ---- assemblability: which supplementary layouts stage 2 can actually build ----
 ASSEMBLABLE = {"prebuilt_h5ad", "10x_mtx", "cellranger_h5", "matrix_table", "raw_tar"}

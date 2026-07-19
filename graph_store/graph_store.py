@@ -1,5 +1,5 @@
 """
-GraphStore — the store abstraction for the Single-Cell Atlas Builder KG.
+GraphStore — the store abstraction for the BioPipe KG.
 
 One interface, two backends:
   * SqliteBackend  — wraps the nodes/edges/synonyms tables directly, so every
@@ -9,7 +9,7 @@ One interface, two backends:
     Neo4j (Desktop or Community on Windows), Cypher under the hood.
 
 The app codes to GraphStore only; you swap backends by config. Node/edge shapes
-are the union of what both demos already emit, so nothing is lost in migration:
+are the union of what every producer emits, so nothing is lost in migration:
 
     node:  node_id, kind, label, field?, props(dict)
     edge:  src, dst, rel, props(dict)   # props carries source/confidence/

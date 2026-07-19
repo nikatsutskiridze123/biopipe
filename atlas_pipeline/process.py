@@ -286,7 +286,7 @@ def main(argv=None):
     ap.add_argument("--gse")
     ap.add_argument("--qc", help="path to <pmid>_qc.json")
     ap.add_argument("--plots", default="umap_cluster", help="comma list: " + ",".join(PLOT_KINDS))
-    ap.add_argument("--out", help="atlas data root (default: atlas_pipeline/data)")
+    ap.add_argument("--out", help="pipeline data root (default: atlas_pipeline/data)")
     ap.add_argument("--max-cells", type=int, default=None, help="subsample to this many cells (UI speed/memory)")
     ap.add_argument("--gene", help="gene symbol for umap_gene")
     ap.add_argument("--mock", action="store_true", help="no LLM (stage-2 grouping falls back to deterministic)")

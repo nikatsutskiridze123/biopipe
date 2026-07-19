@@ -1,14 +1,17 @@
-# Single-Cell Atlas Builder
+# BioPipe
 
-**From a research question to a validated, ontology-grounded `.h5ad` atlas — with a human in the loop.**
+**Find public single-cell data, curate its metadata into ontology terms, and reprocess it
+the way the authors actually did — with a human in the loop.**
 
 Public single-cell data is abundant and nearly unusable in aggregate. Every GEO submission
 invents its own vocabulary: `T-cell`, `T cell`, `CD3+ lymphocyte`, `Tcell_1` all mean the same
-thing, and `AD` means Alzheimer's in one study and adenoma in the next. Combining studies means
-someone hand-curates thousands of free-text labels into ontology terms.
+thing, and `AD` means Alzheimer's in one study and adenoma in the next. Reusing someone else's
+data means hand-curating thousands of free-text labels into ontology terms, then guessing at the
+QC thresholds the paper only half-reported.
 
-This pipeline does that curation with an LLM agent, grounds every answer in a knowledge graph
-so it can't invent ontology IDs, and puts a human in front of anything it isn't sure about.
+BioPipe does that curation with an LLM agent, grounds every answer in a knowledge graph so it
+can't invent ontology IDs, puts a human in front of anything it isn't sure about, and applies
+the paper's own QC plan deterministically.
 
 ```
 "human liver cirrhosis single cell"
@@ -16,12 +19,12 @@ so it can't invent ontology IDs, and puts a human in front of anything it isn't 
    ▼  [1] SEARCH      Europe PMC → ranked papers → GEO accessions (NCBI ELink)
    ▼  [2] HARMONIZE   free-text labels → UBERON / MONDO / CL / EFO / PATO CURIEs
    ▼  [3] CURATE      human fixes flagged mappings in the UI → written back to the KG
-   ▼  [4] BUILD       GEO download → assemble .h5ad  (local gpt-oss handles file grouping)
+   ▼  [4] ASSEMBLE    download one GEO series → its samples merged into one .h5ad
    ▼  [5] QC          the paper's own QC plan, extracted → editable → applied deterministically
    ▼  [6] PROCESS     HVG → PCA → neighbors → Leiden → UMAP colored by the curated metadata
    │
    ▼
-validated .h5ad  +  provenance-bearing knowledge graph
+one QC'd, annotated .h5ad per study  +  a provenance-bearing knowledge graph
 ```
 
 ## What makes it work
@@ -33,7 +36,7 @@ tier that can answer it:
 |------|--------|------|---------|
 | 1 | Local resolver — exact / token-subset / fuzzy vs. KG terms | 0 tokens | `T-cell` → `CL:0000084` |
 | 2 | OLS retrieval — search cl/mondo/uberon/efo | 0 tokens | terms the graph has never seen |
-| 3 | LLM disambiguation — DeepSeek picks from the candidate list | ~220 tok/call | genuine ambiguity |
+| 3 | LLM disambiguation — DeepSeek picks from the candidate list | ~213 tok/call | genuine ambiguity |
 
 Only labels the resolver can't handle ever reach the LLM, and results are cached per distinct
 label — so **30,000 rows cost ~7,000 tokens**, and re-runs cost zero. The bigger the KG grows,
@@ -48,9 +51,36 @@ cannot hallucinate an ontology ID that doesn't exist.
 auto-committed. Corrections you make in the UI are written back to the knowledge graph — and
 because the UMAP is colored from that graph, your fix visibly re-colors the plot.
 
-**QC is deterministic.** The pipeline extracts the QC plan the paper's authors actually
-reported, shows it to you, and lets you override it. Thresholds come straight from that file —
-the local model handles mechanical build decisions (file grouping), never threshold choices.
+**QC is deterministic.** BioPipe extracts the QC plan the paper's authors actually reported,
+shows it to you, and lets you override it. Thresholds come straight from that file — the local
+model handles mechanical build decisions (file grouping), never threshold choices.
+
+## Scope — what BioPipe does *not* do yet
+
+Being precise about this, because the name of the game is reusable data, not impressive claims:
+
+- **No cross-study integration.** Each GEO series is processed **independently** into its own
+  `.h5ad`. There is no batch correction, no label transfer, no merged reference object. Step [4]
+  merges the *samples within one series*; it does not merge studies. Building a true integrated
+  **atlas** requires that step, and it is the next milestone — not a current feature.
+- **Single-cell RNA-seq only.** The modality gate currently exists to *exclude*: it detects bulk
+  and other modalities in a mixed GEO series and filters them out so the scRNA matrices assemble
+  cleanly. **scATAC-seq, spatial, and bulk support are roadmap**, not implemented.
+- **Study-level metadata harmonization.** Organism, disease, tissue, and assay are harmonized
+  from abstracts and text-mined annotations. **Cell-type-level** harmonization needs each
+  dataset's actual `obs`/supplement — that path exists but is far less exercised.
+- **Some QC fields are recorded, not applied.** `doublet_removal`, `clustering.method`, and
+  `batch_correction` are captured in the QC file and summary for provenance, but `qc.py`
+  currently applies cell/gene filters and normalization only.
+
+## Roadmap
+
+| Next | Why it matters |
+|------|----------------|
+| Cross-study integration (scVI / Harmony) → real atlas building | The point of harmonizing metadata is combining studies; right now that payoff is unrealized |
+| Cell-type-level harmonization from `obs` | Study-level terms don't let you query "show me all Kupffer cells across studies" |
+| scATAC-seq, spatial, bulk | The modality gate already classifies them — it just drops them today |
+| Apply doublet removal + batch correction | Close the gap between what the QC file records and what runs |
 
 ## Quickstart
 
@@ -75,7 +105,7 @@ cd ../publication_agent && py -X utf8 server.py     # → http://127.0.0.1:8765
 > Step 2 matters: the KG is a build artifact, not a checked-in file. Skip it and tier 1 has
 > nothing to resolve against, so every label falls through to the LLM tier.
 
-Full setup, including the local `gpt-oss` model and the atlas build, is in
+Full setup, including the local `gpt-oss` model and the processing run, is in
 [QUICKSTART.md](QUICKSTART.md).
 
 ## Layout
@@ -87,6 +117,9 @@ Full setup, including the local `gpt-oss` model and the atlas build, is in
 | [`atlas_pipeline/`](atlas_pipeline) | GEO download → `.h5ad` assembly → QC → Leiden/UMAP processing |
 | [`graph_store/`](graph_store) | Backend-agnostic KG store (SQLite default, Neo4j optional) |
 | [`knowledge_graph/`](knowledge_graph) | KG seeding + ontology lineage traversal (`ancestors`/`descendants`) |
+
+> `atlas_pipeline/` is named for where it's headed, not what it does today — see **Scope** above.
+> It currently builds one processed dataset per study.
 
 ## Model routing
 
@@ -109,14 +142,6 @@ cd ../publication_agent && py -m unittest discover -p "test_*.py"  # 20 tests
 cd ../atlas_pipeline && py qc.py --selftest && py process.py --selftest
 ```
 
-## Honest limits
-
-- **Study-level metadata is harmonized from abstracts and text-mined annotations.**
-  Cell-type-level harmonization reads each dataset's actual `obs`/supplement — that path
-  exists but is less exercised.
-- **Doublet removal, clustering method, and batch correction** are recorded in the QC file
-  and summary, but `qc.py` currently applies cell/gene filters and normalization only.
-- **Harmonization accuracy is measured, not assumed** — see `harmonization_agent/score_accuracy.py`
-  and `gold_labels.csv`. A semantic audit of confident mappings found real errors; the
-  entailment gate and marker-overlap cross-checks exist because of it.
-- **The two halves talk via a file** (`<pmid>_qc.json`). There's no live cross-machine trigger.
+Harmonization accuracy is **measured, not assumed** — see `harmonization_agent/score_accuracy.py`
+and `gold_labels.csv`. A semantic audit of high-confidence mappings found real errors; the
+entailment gate and marker-overlap cross-checks exist because of it.

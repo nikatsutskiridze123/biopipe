@@ -1,6 +1,10 @@
-# atlas_pipeline — end-to-end GEO → h5ad → annotated atlas
+# atlas_pipeline — end-to-end GEO → h5ad → annotated dataset
 
 The orchestrated front end that feeds the existing metadata/KG agents.
+
+> **Scope.** Each GEO series is processed **independently** into its own `.h5ad`. Studies are
+> never merged, and no batch correction or label transfer runs — so this produces annotated
+> per-study datasets, not an integrated atlas. The directory is named for where it's headed.
 
 ```
 [1] geo_download    search a relevant, ASSEMBLABLE scRNA GSE → download raw supplement
@@ -8,10 +12,11 @@ The orchestrated front end that feeds the existing metadata/KG agents.
 [3] attach_metadata harmonize GEO metadata → CELLxGENE-style obs (reuses harmonization + KG)
 ```
 
-### Whole pipeline from a specification (N studies at once) — `run_atlas.py`
+### Whole pipeline from a specification (N studies, each built separately) — `run_atlas.py`
 
 Search a free-text spec, let DeepSeek pick the N most relevant *assemblable* studies,
 and run all three stages on each. One study failing is skipped; the rest still build.
+`--n 3` yields three independent `.h5ad` files, not one combined object.
 
 ```bash
 python3 run_atlas.py --query "human liver fibrosis single-cell RNA-seq" --n 3 --dry-run   # preview the picks

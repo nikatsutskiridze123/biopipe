@@ -1,5 +1,5 @@
 """
-Whole-pipeline driver: from a search SPECIFICATION to N annotated atlases.
+Whole-pipeline driver: from a search SPECIFICATION to N annotated per-study datasets.
 
 Searches GEO for a free-text specification, selects the N most relevant ASSEMBLABLE
 studies (DeepSeek, role="reasoning"), then runs all three stages on each:
@@ -112,7 +112,7 @@ def run(spec, n=3, organism=None, out=None, use_llm=True, dry_run=False,
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Search a spec -> build N annotated atlases end-to-end.")
+    ap = argparse.ArgumentParser(description="Search a spec -> build N annotated per-study datasets end-to-end.")
     ap.add_argument("--query", required=True, help="the specification, e.g. 'human liver fibrosis single-cell RNA-seq'")
     ap.add_argument("--n", type=int, default=3, help="number of studies to build (default 3)")
     ap.add_argument("--organism", help='restrict search, e.g. "Homo sapiens"')
