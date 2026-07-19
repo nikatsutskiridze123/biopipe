@@ -1,9 +1,9 @@
 # BioPipe
 
-**Find public single-cell data, curate its metadata into ontology terms, and reprocess it
-the way the authors actually did — with a human in the loop.**
+**Find public GEO datasets, curate their metadata into ontology terms, and reprocess them the
+way the authors actually did — with a human in the loop.**
 
-Public single-cell data is abundant and nearly unusable in aggregate. Every GEO submission
+Public sequencing data is abundant and nearly unusable in aggregate. Every GEO submission
 invents its own vocabulary: `T-cell`, `T cell`, `CD3+ lymphocyte`, `Tcell_1` all mean the same
 thing, and `AD` means Alzheimer's in one study and adenoma in the next. Reusing someone else's
 data means hand-curating thousands of free-text labels into ontology terms, then guessing at the
@@ -17,11 +17,12 @@ the paper's own QC plan deterministically.
 "human liver cirrhosis single cell"
    │
    ▼  [1] SEARCH      Europe PMC → ranked papers → GEO accessions (NCBI ELink)
-   ▼  [2] HARMONIZE   free-text labels → UBERON / MONDO / CL / EFO / PATO CURIEs
-   ▼  [3] CURATE      human fixes flagged mappings in the UI → written back to the KG
-   ▼  [4] ASSEMBLE    download one GEO series → its samples merged into one .h5ad
-   ▼  [5] QC          the paper's own QC plan, extracted → editable → applied deterministically
-   ▼  [6] PROCESS     HVG → PCA → neighbors → Leiden → UMAP colored by the curated metadata
+   ▼  [2] CLASSIFY    each GEO sample → one of 7 modalities → gate to what you asked for
+   ▼  [3] HARMONIZE   free-text labels → UBERON / MONDO / CL / EFO / PATO CURIEs
+   ▼  [4] CURATE      human fixes flagged mappings in the UI → written back to the KG
+   ▼  [5] ASSEMBLE    download one GEO series → its samples merged into one .h5ad
+   ▼  [6] QC          the paper's own QC plan, extracted → editable → applied deterministically
+   ▼  [7] PROCESS     HVG → PCA → neighbors → Leiden → UMAP colored by the curated metadata
    │
    ▼
 one QC'd, annotated .h5ad per study  +  a provenance-bearing knowledge graph
@@ -55,32 +56,54 @@ because the UMAP is colored from that graph, your fix visibly re-colors the plot
 shows it to you, and lets you override it. Thresholds come straight from that file — the local
 model handles mechanical build decisions (file grouping), never threshold choices.
 
-## Scope — what BioPipe does *not* do yet
+## Scope — what runs today
 
-Being precise about this, because the name of the game is reusable data, not impressive claims:
+BioPipe is **modality-general infrastructure with a single-cell RNA-seq processing tail.**
+That distinction is the honest one, so here it is stage by stage:
+
+| Stage | Modality support today |
+|-------|------------------------|
+| Paper search + ranking | **Any** — nothing in the query path is assay-specific |
+| GEO sample classification | **7 modalities** — `single-cell`, `single-nucleus`, `scatac`, `spatial`, `bulk`, `atac`, `other` |
+| Modality gate (`--modality`) | **`sc-rna` · `sc-atac` · `spatial` · `bulk` · `all`** |
+| Ontology harmonization | **Any** — UBERON/MONDO/CL/EFO terms don't depend on assay |
+| Knowledge graph | **Any** |
+| `.h5ad` assembly | **scRNA-seq only** — expects 10x-style count matrices |
+| QC | **scRNA-seq only** — `min_genes` / `max_genes` / `max_pct_mito` (`MT-` prefix) |
+| Processing | **scRNA-seq only** — HVG → PCA → neighbors → Leiden → UMAP |
+
+Discovery, classification, and curation already work for scATAC, spatial, and bulk **today** —
+`--modality spatial` returns correctly classified, harmonized samples. What stops at scRNA-seq
+is the assembly-and-processing tail.
+
+Two further limits worth stating plainly:
 
 - **No cross-study integration.** Each GEO series is processed **independently** into its own
-  `.h5ad`. There is no batch correction, no label transfer, no merged reference object. Step [4]
+  `.h5ad`. There is no batch correction, no label transfer, no merged reference object. Step [5]
   merges the *samples within one series*; it does not merge studies. Building a true integrated
-  **atlas** requires that step, and it is the next milestone — not a current feature.
-- **Single-cell RNA-seq only.** The modality gate currently exists to *exclude*: it detects bulk
-  and other modalities in a mixed GEO series and filters them out so the scRNA matrices assemble
-  cleanly. **scATAC-seq, spatial, and bulk support are roadmap**, not implemented.
+  **atlas** requires that, and it is a milestone — not a current feature.
 - **Study-level metadata harmonization.** Organism, disease, tissue, and assay are harmonized
   from abstracts and text-mined annotations. **Cell-type-level** harmonization needs each
   dataset's actual `obs`/supplement — that path exists but is far less exercised.
-- **Some QC fields are recorded, not applied.** `doublet_removal`, `clustering.method`, and
-  `batch_correction` are captured in the QC file and summary for provenance, but `qc.py`
-  currently applies cell/gene filters and normalization only.
 
 ## Roadmap
 
+Discovery and harmonization are already done for every modality below. Each row is the
+**processing tail** that's missing — not a from-scratch build.
+
+| Modality | Already there | What it needs |
+|----------|---------------|---------------|
+| **scATAC-seq** | classified as `scatac`; `--modality sc-atac` selects it | peak × cell matrix assembler; ATAC QC (TSS enrichment, fragments-in-peaks) in place of genes/mito; LSI in place of PCA |
+| **Spatial** | classified as `spatial` (Visium checked before transcriptomic) | spot coordinates → `obsm['spatial']`; image handling; spot-level rather than cell-level QC |
+| **Bulk RNA-seq** | classified as `bulk` | sample × gene assembly; skip the cell-level QC path entirely; differential expression in place of clustering |
+
+Independent of modality:
+
 | Next | Why it matters |
 |------|----------------|
-| Cross-study integration (scVI / Harmony) → real atlas building | The point of harmonizing metadata is combining studies; right now that payoff is unrealized |
-| Cell-type-level harmonization from `obs` | Study-level terms don't let you query "show me all Kupffer cells across studies" |
-| scATAC-seq, spatial, bulk | The modality gate already classifies them — it just drops them today |
-| Apply doublet removal + batch correction | Close the gap between what the QC file records and what runs |
+| Cross-study integration (scVI / Harmony) | The point of harmonizing metadata is combining studies; that payoff is currently unrealized |
+| Cell-type-level harmonization from `obs` | Study-level terms don't let you ask "show me all Kupffer cells across studies" |
+| Apply `doublet_removal` + `batch_correction` | Close the gap between what the QC file records and what actually runs |
 
 ## Quickstart
 
@@ -110,16 +133,16 @@ Full setup, including the local `gpt-oss` model and the processing run, is in
 
 ## Layout
 
-| Directory | What it does |
-|-----------|--------------|
-| [`publication_agent/`](publication_agent) | Paper search, metadata extraction, curation UI (`server.py`), pipeline runner |
-| [`harmonization_agent/`](harmonization_agent) | The three-tier harmonizer + accuracy scorer + 78 tests |
-| [`atlas_pipeline/`](atlas_pipeline) | GEO download → `.h5ad` assembly → QC → Leiden/UMAP processing |
-| [`graph_store/`](graph_store) | Backend-agnostic KG store (SQLite default, Neo4j optional) |
-| [`knowledge_graph/`](knowledge_graph) | KG seeding + ontology lineage traversal (`ancestors`/`descendants`) |
+| Directory | What it does | Modality |
+|-----------|--------------|----------|
+| [`publication_agent/`](publication_agent) | Paper search, modality classification, metadata extraction, curation UI (`server.py`) | any |
+| [`harmonization_agent/`](harmonization_agent) | The three-tier harmonizer + accuracy scorer + 78 tests | any |
+| [`graph_store/`](graph_store) | Backend-agnostic KG store (SQLite default, Neo4j optional) | any |
+| [`knowledge_graph/`](knowledge_graph) | KG seeding + ontology lineage traversal (`ancestors`/`descendants`) | any |
+| [`atlas_pipeline/`](atlas_pipeline) | GEO download → `.h5ad` assembly → QC → Leiden/UMAP processing | scRNA-seq |
 
-> `atlas_pipeline/` is named for where it's headed, not what it does today — see **Scope** above.
-> It currently builds one processed dataset per study.
+> `atlas_pipeline/` is named for where it's headed, not what it does today — see **Scope**.
+> It currently builds one processed scRNA-seq dataset per study.
 
 ## Model routing
 

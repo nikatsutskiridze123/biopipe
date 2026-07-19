@@ -37,12 +37,27 @@ is set, else Gemini, else resolver+OLS only) — same key/config as the harmoniz
 Each harmonized term carries `term_id`, `label`, `method`, `confidence`, and a `review` flag
 (low-confidence → human review), just like the harmonization agent.
 
+## Modality classification (assay-agnostic)
+
+`geo_metadata_agent.classify_modality()` labels every GEO sample as one of
+`single-cell` · `single-nucleus` · `scatac` · `spatial` · `bulk` · `atac` · `other`, and
+`--modality` selects groups from them:
+
+```
+sc-rna   -> single-cell, single-nucleus      spatial -> spatial
+sc-atac  -> scatac                           bulk    -> bulk, atac
+all      -> everything (gate disabled)
+```
+
+Nothing in search, classification, or harmonization assumes single-cell RNA-seq — those stages
+work for every modality above today. The scRNA-seq limit lives downstream, in `.h5ad` assembly
+and processing (see the root README's **Scope**).
+
 ## Scope & next step
 This harmonizes **study-level** metadata straight from abstracts + text-mined annotations.
 **Cell-type-level** harmonization needs each dataset's actual `obs`/supplement (author cell
-labels), which is the two-layer cell-metadata pipeline (the two-layer cell-metadata path): the natural
-next step is `datasets → download h5ad → harmonize obs cell types`. This agent produces the
-`Publication → Dataset` provenance that feeds it.
+labels): the natural next step is `datasets → download h5ad → harmonize obs cell types`. This
+agent produces the `Publication → Dataset` provenance that feeds it.
 
 Tip: `--mock` picks the top *lexical* OLS hit (so it may mislabel e.g. `Parkinson's` to a
 variant and flag it for review). **Real DeepSeek** reads the candidate list and disambiguates

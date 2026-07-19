@@ -1,7 +1,11 @@
 # Metadata harmonization agent
 
-Harmonizes **unseen** single-cell metadata to ontology terms, grounded on the unified
+Harmonizes **unseen** dataset metadata to ontology terms, grounded on the unified
 knowledge graph, in three tiers with a human-in-the-loop gate.
+
+**Assay-agnostic.** It maps free-text `cell_type` / `disease` / `tissue` / `assay` labels to
+UBERON / MONDO / CL / EFO / PATO regardless of modality — nothing here assumes single-cell
+RNA-seq, so scATAC, spatial, and bulk metadata harmonize through the same path.
 
 ```
 raw label ──▶ 1. LOCAL RESOLVER  exact / token-subset / fuzzy vs KG terms   (cheap, auto-commit ≥0.90)
