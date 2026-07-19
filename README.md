@@ -61,12 +61,19 @@ cp .env.example .env          # add DEEPSEEK_API_KEY
 # 1. Prove the logic works — offline, no key, no sci stack, ~15s
 cd harmonization_agent && py -m unittest discover -p "test_*.py"
 
-# 2. Harmonize labels without spending a token
-py harmonize_agent.py --input sample_labels.csv --mock
+# 2. Seed the knowledge graph that tier 1 resolves against
+cd ../knowledge_graph && py build_graph.py
 
-# 3. Launch the curation UI
+# 3. Harmonize 43 real labels without spending a token
+cd ../harmonization_agent && py harmonize_agent.py --input sample_labels.csv --mock
+#    -> 10 by resolver (0 tokens) | 33 need review | 10 committed to the KG
+
+# 4. Launch the curation UI
 cd ../publication_agent && py -X utf8 server.py     # → http://127.0.0.1:8765
 ```
+
+> Step 2 matters: the KG is a build artifact, not a checked-in file. Skip it and tier 1 has
+> nothing to resolve against, so every label falls through to the LLM tier.
 
 Full setup, including the local `gpt-oss` model and the atlas build, is in
 [QUICKSTART.md](QUICKSTART.md).
