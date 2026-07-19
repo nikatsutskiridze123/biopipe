@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pipeline runner</title>
+<style>
+  :root { color-scheme: light dark; --flag:#b45309; --flagbg:#fef3c7; --ok:#15803d; --okbg:#dcfce7;
+          --line:#8883; --accent:#2563eb; }
+  * { box-sizing: border-box; }
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 0; padding: 1.2rem; max-width: 1150px; }
+  h1 { font-size: 1.15rem; margin: 0 0 .2rem; }
+  .sub { opacity:.7; margin:0 0 1rem; font-size:.86rem; }
+  form { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:.6rem; }
+  input[type=text]{ flex:1 1 320px; padding:.5rem .6rem; }
+  input[type=number]{ width:4.5rem; padding:.5rem; }
+  label.inl{ display:flex; gap:.3rem; align-items:center; opacity:.85; }
+  button{ padding:.5rem .9rem; cursor:pointer; border:1px solid var(--line); border-radius:.35rem; background:#8881; }
+  button:disabled{ opacity:.5; cursor:default; }
+  #llm{ display:inline-block; padding:.15rem .5rem; border-radius:.3rem; font-size:.78rem; margin-left:.4rem; }
+  #llm.on{ background:#15803d22; color:var(--ok); } #llm.off{ background:var(--flagbg); color:var(--flag); }
+  #log{ white-space:pre-wrap; font:12px/1.4 ui-monospace,monospace; background:#8881; border:1px solid var(--line);
+        border-radius:.35rem; padding:.5rem .6rem; max-height:170px; overflow:auto; margin:.5rem 0; }
+  .card{ border:1px solid var(--line); border-radius:.45rem; padding:.6rem .7rem; margin:.6rem 0; }
+  .hdr{ font-weight:600; margin-bottom:.35rem; }
+  .rev{ background:var(--flagbg); color:var(--flag); font-weight:600; padding:.3rem .5rem; border-radius:.3rem; margin:.3rem 0; }
+  .clean{ color:var(--ok); font-size:.86rem; margin:.3rem 0; }
+  .tblwrap{ overflow-x:auto; }
+  table{ border-collapse:collapse; width:100%; font-size:.82rem; }
+  th,td{ border:1px solid var(--line); padding:.25rem .45rem; text-align:left; vertical-align:top; }
+  th{ background:#8881; position:sticky; top:0; }
+  tr.rflag td:first-child{ box-shadow: inset 3px 0 0 var(--flag); }
+  .cell{ display:flex; flex-wrap:wrap; gap:.2rem; align-items:center; }
+  .chip{ display:inline-flex; gap:.25rem; align-items:center; border-radius:.6rem; padding:.05rem .5rem; font-size:.8rem;
+         background:#8882; }
+  .chip.flag{ background:var(--flagbg); color:var(--flag); font-weight:600; }
+  .chip.ok{ background:var(--okbg); color:var(--ok); font-weight:600; }
+  .chip .tid{ opacity:.7; font:11px ui-monospace,monospace; }
+  .edit{ border:none; background:none; cursor:pointer; opacity:.5; padding:0 .2rem; font-size:.9rem; }
+  .edit:hover{ opacity:1; }
+  .muted{ opacity:.6; }
+  code{ font-size:.85em; }
+  .row{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin:.4rem 0; }
+  .qcgrid{ display:flex; flex-wrap:wrap; gap:.5rem; margin:.3rem 0; }
+  .qcgrid input{ padding:.3rem .4rem; }
+  .proclog{ white-space:pre-wrap; font:12px/1.4 ui-monospace,monospace; background:#8881; border:1px solid var(--line); border-radius:.35rem; padding:.4rem .5rem; max-height:150px; overflow:auto; margin:.4rem 0; }
+  .gallery{ display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.4rem; }
+  .plot{ margin:0; border:1px solid var(--line); border-radius:.4rem; padding:.3rem; max-width:360px; }
+  .plot img{ max-width:100%; height:auto; display:block; border-radius:.2rem; }
+  .plot figcaption{ font-size:.75rem; opacity:.7; text-align:center; margin-top:.2rem; }
+  .cands label{ display:flex; gap:.5rem; align-items:flex-start; padding:.3rem 0; border-top:1px solid var(--line); }
+  .cands .meta{ opacity:.7; font-size:.8rem; }
+  /* editor modal */
+  #backdrop{ position:fixed; inset:0; background:#0007; display:none; align-items:center; justify-content:center; z-index:9; }
+  #editor{ background:Canvas; color:CanvasText; border:1px solid var(--line); border-radius:.5rem; padding:1rem;
+           width:min(460px,92vw); max-height:88vh; overflow:auto; box-shadow:0 8px 40px #0008; }
+  #editor h3{ margin:0 0 .1rem; font-size:1rem; } #editor .fld{ opacity:.7; font-size:.82rem; margin-bottom:.6rem; }
+  #curChips{ display:flex; flex-wrap:wrap; gap:.3rem; margin:.4rem 0; min-height:1.6rem; }
+  #curChips .chip{ background:var(--okbg); color:var(--ok); }
+  #curChips .chip button{ border:none; background:none; color:inherit; cursor:pointer; padding:0; font-size:.9rem; }
+  #cand{ border:1px solid var(--line); border-radius:.35rem; max-height:180px; overflow:auto; margin-top:.3rem; }
+  #cand div{ padding:.35rem .5rem; cursor:pointer; border-top:1px solid var(--line); }
+  #cand div:first-child{ border-top:none; } #cand div:hover{ background:var(--accent); color:#fff; }
+  #cand .tid{ opacity:.7; font:11px ui-monospace,monospace; margin-left:.4rem; }
+  .teach{ display:flex; gap:.4rem; align-items:flex-start; margin:.7rem 0; font-size:.85rem; }
+  .teach small{ opacity:.65; }
+  .eactions{ display:flex; gap:.5rem; justify-content:flex-end; margin-top:.4rem; }
+  #esearch{ width:100%; padding:.45rem .5rem; }
+</style>
+</head>
+<body>
+  <h1>pipeline runner <span id="llm" class="off">…</span></h1>
+  <p class="sub">search publications &rarr; pick papers &rarr; harmonize GEO metadata, cell types &amp; plan.
+     Flagged cells are editable — a fix writes back to the knowledge graph. Outputs land in <code>pipeline_out/</code>.</p>
+
+  <form id="f">
+    <input type="text" id="q" placeholder='e.g. human liver cirrhosis single cell' autofocus>
+    <label class="inl">n <input type="number" id="n" value="6" min="1" max="30"></label>
+    <label class="inl">modality
+      <select id="modality">
+        <option value="sc-rna">sc-rna</option>
+        <option value="sc-atac">sc-atac</option>
+        <option value="spatial">spatial</option>
+        <option value="bulk">bulk</option>
+        <option value="all">all</option>
+      </select></label>
+    <label class="inl"><input type="checkbox" id="geo" checked> geo-only</label>
+    <button id="searchBtn" type="submit">Search</button>
+    <button id="cancelBtn" type="button" onclick="cancelAll()" title="stop the current search / run / build">Cancel</button>
+  </form>
+  <details id="adv">
+    <summary>Advanced</summary>
+    <div class="advrow">
+      <label class="inl">organism <input type="text" id="organism" list="orgs" placeholder="(auto)"></label>
+      <datalist id="orgs"><option value="human"></option><option value="mouse"></option><option value="rat"></option><option value="zebrafish"></option></datalist>
+      <label class="inl"><input type="checkbox" id="cited"> include cited/reused datasets</label>
+      <label class="inl"><input type="checkbox" id="infer" checked> infer missing fields
+        <span class="muted" style="font-size:.78rem">(adds review-flagged guesses)</span></label>
+    </div>
+    <div class="advrow" style="margin-top:.5rem; flex-direction:column; align-items:flex-start; gap:.35rem">
+      <div style="font-size:.82rem; opacity:.8">ranking weights
+        <span class="muted" style="font-size:.75rem">— renormalized; citations low by default (raising it favors older papers)</span></div>
+      <div class="row" style="margin:0; gap:.4rem">
+        <button type="button" onclick="preset(70,15,10,5)">balanced</button>
+        <button type="button" onclick="preset(85,10,3,2)">topical-heavy</button>
+        <button type="button" onclick="preset(45,15,35,5)">recent-first</button>
+      </div>
+      <div class="row" style="margin:0; gap:.5rem">
+        <label class="inl">topical <input type="number" id="w_topical" value="70" min="0" max="100" step="5" style="width:3.8rem"></label>
+        <label class="inl">data <input type="number" id="w_data" value="15" min="0" max="100" step="5" style="width:3.8rem"></label>
+        <label class="inl">recency <input type="number" id="w_recency" value="10" min="0" max="100" step="5" style="width:3.8rem"></label>
+        <label class="inl">citations <input type="number" id="w_citations" value="5" min="0" max="100" step="5" style="width:3.8rem"></label>
+      </div>
+    </div>
+  </details>
+
+  <div id="log" hidden></div>
+  <div id="cands"></div>
+  <div id="results"></div>
+
+  <div id="backdrop">
+    <div id="editor">
+      <h3 id="etitle">Edit</h3>
+      <div class="fld" id="efld"></div>
+      <div><b style="font-size:.82rem">Current</b><div id="curChips"></div></div>
+      <input type="text" id="esearch" placeholder="type to search ontology (e.g. cirrhosis)…">
+      <div id="cand"></div>
+      <label class="teach"><input type="checkbox" id="eteach">
+        <span>Teach the resolver <small>(off = fix this sample only; on = future runs auto-map this label — applies globally)</small></span></label>
+      <div class="eactions">
+        <button type="button" onclick="closeEditor()">Cancel</button>
+        <button type="button" id="econfirm" onclick="confirmEdit()">Confirm &amp; write to KG</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FLDS = ["tissue","disease","sex","enriched_population","assay"];
+let EDITABLE = ["tissue","disease","enriched_population","assay"];
+let JOB = null, es = null;
+const paperCtx = {};                // pmid -> {title, organism, tissue} for QC-propose context
+const paperGses = {};               // pmid -> Set of GSEs (for the Build & process GSE picker)
+let procES = null;                  // Build & process EventSource
+let cellSeq = 0;
+const cellReg = {};                 // cid -> {gse, gsm, field, multi, chips:[{term_id,label}]}
+let editing = null;                 // {cid, chips:[...]}
+
+function logline(t){ const l=$("#log"); l.hidden=false; l.textContent += t+"\n"; l.scrollTop=l.scrollHeight; }
+function closeES(){ if(es){ es.close(); es=null; } }
+function preset(t,d,r,c){ $("#w_topical").value=t; $("#w_data").value=d; $("#w_recency").value=r; $("#w_citations").value=c; }
+function cancelAll(){                 // stop search/run/process on the server AND close the client streams
+  fetch("/cancel",{method:"POST"}).catch(()=>{});
+  closeES(); if(procES){ procES.close(); procES=null; }
+  $("#searchBtn").disabled=false; const rb=$("#runBtn"); if(rb) rb.disabled=false;
+  logline("cancel requested…");
+}
+
+fetch("/cols").then(r=>r.json()).then(d=>{
+  if(Array.isArray(d.editable)) EDITABLE=d.editable;
+  if(d.weights) for(const k of ["topical","data","recency","citations"])   // reflect real .env/default config
+    if(d.weights[k]!=null) $("#w_"+k).value=d.weights[k];
+  const b=$("#llm");
+  if(d.llm){ b.className="on"; b.textContent="LLM active"; }
+  else { b.className="off"; b.textContent="resolver+OLS only — lower quality, more review flags"; }
+}).catch(()=>{});
+
+// ---- PHASE 1: search ----
+$("#f").addEventListener("submit", e=>{
+  e.preventDefault();
+  const q=$("#q").value.trim(); if(!q) return;
+  closeES(); JOB=null;
+  $("#cands").innerHTML=""; $("#results").innerHTML=""; $("#log").hidden=true; $("#log").textContent="";
+  $("#searchBtn").disabled=true;
+  const wt=["topical","data","recency","citations"].map(k=>`${k}=${$("#w_"+k).value||0}`).join(",");
+  const url=`/search?q=${encodeURIComponent(q)}&n=${encodeURIComponent($("#n").value)}`
+    +`&geo_only=${$("#geo").checked?1:0}&modality=${encodeURIComponent($("#modality").value)}`
+    +`&organism=${encodeURIComponent($("#organism").value.trim())}`
+    +`&include_cited=${$("#cited").checked?1:0}&infer=${$("#infer").checked?1:0}`
+    +`&weights=${encodeURIComponent(wt)}`;
+  es=new EventSource(url);
+  es.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.type==="log"){ logline(m.text); }
+    else if(m.type==="candidates"){ closeES(); $("#searchBtn").disabled=false; renderCands(m); }
+    else if(m.type==="error"){ logline("ERROR: "+m.text); closeES(); $("#searchBtn").disabled=false; }
+    else if(m.type==="cancelled"){ logline("cancelled."); closeES(); $("#searchBtn").disabled=false; }
+    else if(m.type==="done"){ closeES(); $("#searchBtn").disabled=false; }
+  };
+  es.onerror=()=>{ closeES(); $("#searchBtn").disabled=false; };
+});
+
+function renderCands(m){
+  const c=$("#cands");
+  if(!m.candidates.length){ c.innerHTML=`<div class="card muted">No <b>${esc(m.modality)}</b> deposits found. Try turning off geo-only, raising n, or another query.</div>`; return; }
+  JOB=m.job_id;
+  let h=`<div class="card"><div class="hdr">${m.candidates.length} candidate(s) — pick the paper(s) to process</div><div class="cands">`;
+  for(const p of m.candidates){
+    const dep=p.deposits.length?p.deposits.join(", "):"(none — would be skipped)";
+    const dis=p.deposits.length?"":"disabled";
+    h+=`<label><input type="checkbox" class="pick" value="${p.idx}" ${dis}>
+        <span><b>[${p.idx}]</b> ${esc(p.title)||"(no title)"}
+        <span class="meta">— ${esc(p.year)||"?"}, PMID ${esc(p.pmid)||"-"}${p.score!=null?", score "+esc(p.score):""}
+        · ${esc(dep)}</span></span></label>`;
+  }
+  h+=`</div><div class="row" style="margin-top:.5rem">
+      <button type="button" onclick="setAll(true)">All</button>
+      <button type="button" onclick="setAll(false)">None</button>
+      <button type="button" id="runBtn" onclick="runSel()">Run pipeline on selected</button></div></div>`;
+  c.innerHTML=h;
+}
+function setAll(v){ document.querySelectorAll(".pick:not(:disabled)").forEach(x=>x.checked=v); }
+
+// ---- PHASE 2: run ----
+function runSel(){
+  const picks=[...document.querySelectorAll(".pick:checked")].map(x=>x.value);
+  if(!picks.length){ alert("tick at least one paper"); return; }
+  if(!JOB){ alert("run a search first"); return; }
+  closeES();
+  $("#results").innerHTML=""; $("#log").hidden=false;
+  $("#runBtn").disabled=true;
+  const url=`/run?job_id=${encodeURIComponent(JOB)}&`+picks.map(p=>"pick="+p).join("&");
+  es=new EventSource(url);
+  es.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    switch(m.type){
+      case "log": logline(m.text); break;
+      case "paper": paperCtx[m.pmid]={title:m.title||"",organism:"",tissue:""};
+        add(`<h2 style="font-size:1rem;margin:1rem 0 .2rem">${esc(m.pmid)} — ${esc(m.title)}</h2>`); break;
+      case "gse_skip": add(`<div class="card muted">${esc(m.gse)}: skipped — ${esc(m.reason)}</div>`); break;
+      case "metadata": { const r0=(m.rows||[])[0]||{}; paperCtx[m.pmid]=Object.assign(paperCtx[m.pmid]||{},{organism:r0.organism||"",tissue:r0.tissue||""}); (paperGses[m.pmid]=paperGses[m.pmid]||new Set()).add(m.gse); add(metaCard(m)); break; }
+      case "cell_types": add(cellCard(m)); break;
+      case "cell_types_none": add(`<div class="card muted">cell types: ${esc(m.reason)||"none found"}</div>`); break;
+      case "plan": add(`<div class="card">plan &rarr; <code>${esc(m.file)}</code>${m.empty?` <span class="chip flag">empty — authors under-report</span>`:""}</div>`); add(qcCard(m.pmid)); loadQc(m.pmid); add(processCard(m.pmid)); break;
+      case "plan_none": add(`<div class="card muted">plan: not open access — no methods extracted</div>`); add(qcCard(m.pmid)); loadQc(m.pmid); add(processCard(m.pmid)); break;
+      case "error": add(`<div class="rev">ERROR: ${esc(m.text)}</div>`); closeES(); enableRun(); break;
+      case "cancelled": logline("cancelled."); closeES(); enableRun(); break;
+      case "done": logline("done."); closeES(); enableRun(); break;
+    }
+  };
+  es.onerror=()=>{ closeES(); enableRun(); };
+}
+function enableRun(){ const b=$("#runBtn"); if(b) b.disabled=false; }
+function add(html){ $("#results").insertAdjacentHTML("beforeend", html); }
+
+function cellHtml(cid){                       // renders one editable cell's chips from cellReg
+  const reg=cellReg[cid];
+  const chips=reg.chips.map(c=>chipHtml(c, reg.state)).join(" ") ||
+              `<span class="muted" style="font-size:.8rem">—</span>`;
+  const pencil = EDITABLE.includes(reg.field) ? `<button class="edit" title="edit → write to KG" onclick="openEditor('${cid}')">✎</button>` : "";
+  return `<span class="cell">${chips}${pencil}</span>`;
+}
+function chipHtml(c, state){
+  const cls = state==="ok" ? "chip ok" : state==="flag" ? "chip flag" : "chip";
+  return `<span class="${cls}">${esc(c.label)||"?"}${c.term_id?`<span class="tid">${esc(c.term_id)}</span>`:""}</span>`;
+}
+
+function metaCard(m){
+  let h=`<div class="card"><div class="hdr">${esc(m.gse)} — ${m.n} sample(s) &rarr; <code>${esc(m.file)}</code></div>`;
+  h += m.needs_review>0
+     ? `<div class="rev">⚠ ${m.needs_review} of ${m.n} sample(s) need review — flagged cells are editable (✎)</div>`
+     : `<div class="clean">${m.n} sample(s) — none flagged <span class="muted">(not the same as verified)</span></div>`;
+  h+=`<div class="tblwrap"><table><thead><tr><th>sample</th>`+FLDS.map(f=>`<th>${f}</th>`).join("")+`</tr></thead><tbody>`;
+  const rows=m.rows.slice().sort((a,b)=>(b.needs_review?1:0)-(a.needs_review?1:0)); // flagged float to top
+  for(const r of rows){
+    const flagged=new Set(String(r.needs_review||"").split(";").filter(Boolean));
+    h+=`<tr class="${r.needs_review?"rflag":""}"><td>${esc(r.sample_title||r.gsm||"")}</td>`;
+    for(const f of FLDS){
+      const lab=r[f]||"", tid=r[f+"_term_id"]||"";
+      if(EDITABLE.includes(f)){
+        const cid="c"+(cellSeq++);
+        const chips = (lab||tid) ? [{term_id:tid, label:lab}] : [];
+        cellReg[cid]={gse:m.gse, gsm:r.gsm, field:f, multi:(f==="enriched_population"),
+                      chips, state: flagged.has(f)?"flag":"plain"};
+        h+=`<td id="${cid}">${cellHtml(cid)}</td>`;
+      } else {
+        h+=`<td class="${flagged.has(f)?"":""}">${esc(lab)}${tid?`<span class="tid" style="display:block;opacity:.6;font:11px ui-monospace,monospace">${esc(tid)}</span>`:""}</td>`;
+      }
+    }
+    h+=`</tr>`;
+  }
+  return h+`</tbody></table></div></div>`;
+}
+
+function cellCard(m){
+  const ung=(m.distinct||[]).filter(d=>d && d.review);
+  const label=d=>esc(d.author||d.label||d.value||d.raw||d.name||"?");
+  let h=`<div class="card"><div class="hdr">cell types — ${m.n_cells!=null?Number(m.n_cells).toLocaleString():"?"} cells &rarr; <code>${esc(m.file)}</code></div>`;
+  if(ung.length) h+=`<div class="rev">⚠ ${ung.length} author label(s) ungrounded: `+ung.map(d=>`<span class="chip flag">${label(d)}</span>`).join(" ")+`</div>`;
+  else h+=`<div class="clean">author labels grounded <span class="muted">(not the same as verified)</span></div>`;
+  return h+`</div>`;
+}
+
+// ---- correction editor ----
+let searchTimer=null;
+function openEditor(cid){
+  const reg=cellReg[cid];
+  editing={cid, chips: reg.chips.map(c=>({...c}))};
+  $("#etitle").textContent = reg.multi ? "Edit enriched population(s)" : "Correct mapping";
+  $("#efld").textContent = `${reg.field} · sample ${reg.gsm}` + (reg.multi ? " · add one or more" : " · pick one");
+  $("#esearch").value=""; $("#cand").innerHTML=""; $("#eteach").checked=false;
+  renderCur();
+  $("#backdrop").style.display="flex";
+  setTimeout(()=>$("#esearch").focus(), 30);
+}
+function closeEditor(){ $("#backdrop").style.display="none"; editing=null; }
+$("#backdrop").addEventListener("click", e=>{ if(e.target.id==="backdrop") closeEditor(); });
+
+function renderCur(){
+  $("#curChips").innerHTML = editing.chips.length
+    ? editing.chips.map((c,i)=>`<span class="chip">${esc(c.label)||"?"}<span class="tid">${esc(c.term_id)}</span>
+        <button title="remove" onclick="dropChip(${i})">✕</button></span>`).join(" ")
+    : `<span class="muted" style="font-size:.82rem">(none — will clear this field)</span>`;
+}
+function dropChip(i){ editing.chips.splice(i,1); renderCur(); }
+
+$("#esearch").addEventListener("input", e=>{
+  const reg=cellReg[editing.cid], q=e.target.value.trim();
+  clearTimeout(searchTimer);
+  if(!q){ $("#cand").innerHTML=""; return; }
+  $("#cand").innerHTML=`<div class="muted">searching…</div>`;
+  searchTimer=setTimeout(()=>{
+    fetch(`/terms?field=${encodeURIComponent(reg.field)}&q=${encodeURIComponent(q)}`)
+      .then(r=>r.json()).then(d=>{
+        const cs=d.candidates||[];
+        $("#cand").innerHTML = cs.length
+          ? cs.map(c=>`<div onclick='pickCand(${JSON.stringify(c).replace(/'/g,"&#39;")})'>${esc(c.label)||"?"}<span class="tid">${esc(c.term_id)}</span></div>`).join("")
+          : `<div class="muted">no candidates${d.error?" ("+esc(d.error)+")":""}</div>`;
+      }).catch(()=>{ $("#cand").innerHTML=`<div class="muted">search failed</div>`; });
+  }, 300);
+});
+function pickCand(c){
+  const reg=cellReg[editing.cid];
+  if(reg.multi){ if(!editing.chips.some(x=>x.term_id===c.term_id)) editing.chips.push(c); }
+  else { editing.chips=[c]; }
+  renderCur();
+}
+
+function confirmEdit(){
+  const reg=cellReg[editing.cid];
+  const btn=$("#econfirm"); btn.disabled=true; btn.textContent="writing…";
+  fetch("/correct", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({gse:reg.gse, gsm:reg.gsm, field:reg.field, terms:editing.chips, teach:$("#eteach").checked})})
+    .then(r=>r.json()).then(d=>{
+      btn.disabled=false; btn.textContent="Confirm & write to KG";
+      if(!d.ok){ alert("KG write failed: "+(d.error||"unknown")); return; }
+      reg.chips = d.terms || [];
+      reg.state = reg.chips.length ? "ok" : "plain";        // curator-verified green (earned)
+      const cell=document.getElementById(editing.cid);
+      if(cell) cell.innerHTML = cellHtml(editing.cid);
+      closeEditor();
+    }).catch(err=>{ btn.disabled=false; btn.textContent="Confirm & write to KG"; alert("request failed: "+err); });
+}
+
+// ---- QC / processing plan (feeds the atlas build's <pmid>_qc.json) ----
+const QC_NUM=["min_genes","max_genes","max_pct_mito","min_cells"];
+function qcCard(pmid){
+  const id="qc_"+esc(pmid);
+  const fld=(f,lab,w)=>`<label class="inl">${lab} <input type="${QC_NUM.includes(f)||f==='resolution'?'number':'text'}" step="any" id="${id}_${f}" style="width:${w}"></label>`;
+  return `<div class="card" id="${id}">
+    <div class="hdr">QC &amp; processing <span class="muted" id="${id}_src" style="font-weight:400">— loading…</span></div>
+    <div class="qcgrid">${fld("min_genes","min genes","5rem")}${fld("max_genes","max genes","5rem")}${fld("max_pct_mito","max %mito","5rem")}${fld("min_cells","min cells","5rem")}</div>
+    <div class="qcgrid">${fld("normalization","normalization","9rem")}${fld("doublet_removal","doublets","7rem")}${fld("resolution","cluster res","4.5rem")}${fld("batch_correction","batch","7rem")}</div>
+    <div class="row" style="gap:.5rem">
+      <button type="button" onclick="proposeQc('${esc(pmid)}')">Propose defaults (DeepSeek)</button>
+      <button type="button" onclick="saveQc('${esc(pmid)}')">Save QC → ${esc(pmid)}_qc.json</button>
+      <span id="${id}_msg" class="muted"></span></div></div>`;
+}
+function qset(id,v){ const el=document.getElementById(id); if(el) el.value=(v==null?"":v); }
+function qsetEmpty(id,v){ const el=document.getElementById(id); if(el&&!el.value&&v!=null) el.value=v; }
+function loadQc(pmid){
+  fetch(`/qc?pmid=${encodeURIComponent(pmid)}`).then(r=>r.json()).then(d=>fillQc(pmid,d.qc||{},d.source)).catch(()=>{});
+}
+function fillQc(pmid,qc,source){
+  const id="qc_"+pmid, cf=qc.cell_filters||{};
+  qset(`${id}_min_genes`,cf.min_genes); qset(`${id}_max_genes`,cf.max_genes);
+  qset(`${id}_max_pct_mito`,cf.max_pct_mito); qset(`${id}_min_cells`,cf.min_cells);
+  qset(`${id}_normalization`,qc.normalization); qset(`${id}_doublet_removal`,qc.doublet_removal);
+  qset(`${id}_resolution`,(qc.clustering||{}).resolution); qset(`${id}_batch_correction`,qc.batch_correction);
+  const s=document.getElementById(id+"_src");
+  if(s) s.textContent = source==="saved" ? "— saved qc file (edit & re-save)"
+    : source==="paper-methods" ? "— from the paper's methods (edit or override)"
+    : "— not reported; Propose defaults or fill in";
+}
+function proposeQc(pmid){
+  const id="qc_"+pmid, msg=document.getElementById(id+"_msg"); msg.textContent="proposing…";
+  fetch("/propose_qc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pmid,context:paperCtx[pmid]||{}})})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok){ msg.textContent="propose failed"; return; }
+      const cf=(d.qc.cell_filters)||{};
+      qsetEmpty(`${id}_min_genes`,cf.min_genes); qsetEmpty(`${id}_max_genes`,cf.max_genes);
+      qsetEmpty(`${id}_max_pct_mito`,cf.max_pct_mito); qsetEmpty(`${id}_min_cells`,cf.min_cells);
+      qsetEmpty(`${id}_normalization`,d.qc.normalization); qsetEmpty(`${id}_doublet_removal`,d.qc.doublet_removal);
+      qsetEmpty(`${id}_resolution`,(d.qc.clustering||{}).resolution); qsetEmpty(`${id}_batch_correction`,d.qc.batch_correction);
+      msg.textContent="proposed defaults — review, edit, then Save";
+    }).catch(()=>{ msg.textContent="propose failed"; });
+}
+function saveQc(pmid){
+  const id="qc_"+pmid, msg=document.getElementById(id+"_msg");
+  const num=f=>{const v=(document.getElementById(id+"_"+f).value||"").trim(); return v===""?null:(isNaN(+v)?v:+v);};
+  const str=f=>{const v=(document.getElementById(id+"_"+f).value||"").trim(); return v===""?null:v;};
+  const qc={cell_filters:{min_genes:num("min_genes"),max_genes:num("max_genes"),max_pct_mito:num("max_pct_mito"),min_cells:num("min_cells")},
+    doublet_removal:str("doublet_removal"),normalization:str("normalization"),
+    clustering:{method:null,resolution:num("resolution")},batch_correction:str("batch_correction")};
+  msg.textContent="saving…";
+  fetch("/qc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pmid,qc})})
+    .then(r=>r.json()).then(d=>{ msg.textContent=d.ok?("saved → "+d.file):("save failed: "+(d.error||"")); }).catch(()=>{ msg.textContent="save failed"; });
+}
+
+// ---- Build & process -> UMAP + selected plots (runs the atlas build on the build machine) ----
+const PLOT_OPTS=[["umap_cluster","UMAP · clusters"],["umap_disease","UMAP · disease"],["umap_tissue","UMAP · tissue"],
+                 ["umap_celltype","UMAP · cell type"],["umap_sample","UMAP · sample"],["umap_sex","UMAP · sex"],
+                 ["qc_violin","QC violin"],["hvg","HVG"],["pca_variance","PCA variance"],["umap_gene","UMAP · gene"]];
+function processCard(pmid){
+  const id="proc_"+pmid, gses=[...(paperGses[pmid]||[])];
+  const gopts = gses.length ? gses.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join("") : `<option value="">(no GSE deposit)</option>`;
+  const checks = PLOT_OPTS.map(([v,l])=>`<label class="inl"><input type="checkbox" class="${id}_plot" value="${v}" ${v==="umap_cluster"?"checked":""}> ${l}</label>`).join("");
+  return `<div class="card" id="${id}">
+    <div class="hdr">Build &amp; process → UMAP <span class="muted" style="font-weight:400">— downloads, builds the .h5ad, applies QC, clusters (runs on the build machine; takes minutes)</span></div>
+    <div class="qcgrid">
+      <label class="inl">GSE <select id="${id}_gse">${gopts}</select></label>
+      <label class="inl">max cells <input type="number" id="${id}_max" value="20000" min="0" step="1000" style="width:6rem"></label>
+      <label class="inl">gene <input type="text" id="${id}_gene" placeholder="e.g. PTPRC" style="width:6rem"></label>
+    </div>
+    <div class="qcgrid">${checks}</div>
+    <div class="row"><button type="button" onclick="runProcess('${esc(pmid)}')">Build &amp; process</button>
+      <span id="${id}_msg" class="muted"></span></div>
+    <div id="${id}_log" class="proclog" hidden></div>
+    <div id="${id}_gallery" class="gallery"></div></div>`;
+}
+function runProcess(pmid){
+  const id="proc_"+pmid;
+  const gse=document.getElementById(id+"_gse").value;
+  const plots=[...document.querySelectorAll("."+id+"_plot:checked")].map(x=>x.value).join(",");
+  const max=document.getElementById(id+"_max").value||0, gene=document.getElementById(id+"_gene").value.trim();
+  if(!gse){ alert("this paper has no GSE deposit to build"); return; }
+  if(!plots){ alert("pick at least one plot"); return; }
+  const log=document.getElementById(id+"_log"), gal=document.getElementById(id+"_gallery"), msg=document.getElementById(id+"_msg");
+  log.hidden=false; log.textContent=""; gal.innerHTML=""; msg.textContent="running… (build + cluster + UMAP takes several minutes)";
+  if(procES){ procES.close(); procES=null; }
+  const url=`/process?pmid=${encodeURIComponent(pmid)}&gse=${encodeURIComponent(gse)}&plots=${encodeURIComponent(plots)}&max_cells=${encodeURIComponent(max)}&gene=${encodeURIComponent(gene)}`;
+  procES=new EventSource(url);
+  procES.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.type==="log"){ log.textContent+=m.text+"\n"; log.scrollTop=log.scrollHeight; }
+    else if(m.type==="plot"){ gal.insertAdjacentHTML("beforeend",`<figure class="plot"><img src="${m.data}" alt="${esc(m.kind)}"><figcaption>${esc(m.kind)}</figcaption></figure>`); }
+    else if(m.type==="error"){ log.textContent+="ERROR: "+m.text+"\n"; msg.textContent="failed"; if(procES){procES.close();procES=null;} }
+    else if(m.type==="cancelled"){ log.textContent+="cancelled.\n"; msg.textContent="cancelled"; if(procES){procES.close();procES=null;} }
+    else if(m.type==="done"){ msg.textContent="done ✓"; if(procES){procES.close();procES=null;} }
+  };
+  procES.onerror=()=>{ if(procES){ procES.close(); procES=null; } };
+}
+</script>
+</body>
+</html>

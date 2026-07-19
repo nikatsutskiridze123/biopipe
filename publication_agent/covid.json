@@ -1,0 +1,334 @@
+[
+  {
+    "pmid": "42271498",
+    "title": "circVDJ-seq for T cell clonotype detection in single-cell and spatial multi-omics.",
+    "journal": "Genome medicine",
+    "year": "2026",
+    "doi": "10.1186/s13073-026-01691-1",
+    "datasets": [],
+    "harmonized": {
+      "organism": [
+        {
+          "term_id": "NCBITaxon:9605",
+          "label": "NCBITaxon:9605"
+        },
+        {
+          "term_id": "NCBITaxon:9606",
+          "label": "Homo sapiens"
+        }
+      ],
+      "disease": [
+        {
+          "raw": "COVID-19",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        },
+        {
+          "raw": "COVID-19 pneumonia",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:fuzzy",
+          "confidence": 0.9,
+          "review": false
+        },
+        {
+          "raw": "Cancer",
+          "term_id": "MONDO:0045054",
+          "label": "cancer-related condition",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.6,
+          "review": true
+        }
+      ],
+      "tissue": [
+        {
+          "raw": "lymph node",
+          "term_id": "UBERON:0000029",
+          "label": "lymph node",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 1.0,
+          "review": false
+        }
+      ],
+      "assay": [
+        {
+          "raw": "single-nucleus RNA sequencing",
+          "term_id": "EFO:0009809",
+          "label": "single nucleus RNA sequencing",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        }
+      ]
+    }
+  },
+  {
+    "pmid": "42328360",
+    "title": "Integrative perspectives on electroacupuncture modulation of vagal-cholinergic and neuro-immune-metabolic regulation in long COVID.",
+    "journal": "Frontiers in integrative neuroscience",
+    "year": "2026",
+    "doi": "10.3389/fnint.2026.1775007",
+    "datasets": [],
+    "harmonized": {
+      "organism": [
+        {
+          "term_id": "NCBITaxon:2697049",
+          "label": "NCBITaxon:2697049"
+        },
+        {
+          "term_id": "NCBITaxon:9989",
+          "label": "NCBITaxon:9989"
+        }
+      ],
+      "disease": [
+        {
+          "raw": "CAP",
+          "term_id": "MONDO:0002471",
+          "label": "bursitis",
+          "method": "novel",
+          "confidence": 0.0,
+          "review": true
+        },
+        {
+          "raw": "COVID syndrome",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.7,
+          "review": true
+        },
+        {
+          "raw": "COVID-19",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        }
+      ],
+      "tissue": [],
+      "assay": []
+    }
+  },
+  {
+    "pmid": "41267794",
+    "title": "Novel Strategies to Profile SARS-CoV-2 and Human Lung Proteome: Inflammatory Pathways in the Spotlight.",
+    "journal": "BioMed research international",
+    "year": "2025",
+    "doi": "10.1155/bmri/5571277",
+    "datasets": [],
+    "harmonized": {
+      "organism": [
+        {
+          "term_id": "NCBITaxon:2030964",
+          "label": "NCBITaxon:2030964"
+        },
+        {
+          "term_id": "NCBITaxon:2697049",
+          "label": "NCBITaxon:2697049"
+        },
+        {
+          "term_id": "NCBITaxon:33703",
+          "label": "NCBITaxon:33703"
+        },
+        {
+          "term_id": "NCBITaxon:4896",
+          "label": "NCBITaxon:4896"
+        },
+        {
+          "term_id": "NCBITaxon:694009",
+          "label": "NCBITaxon:694009"
+        },
+        {
+          "term_id": "NCBITaxon:9606",
+          "label": "Homo sapiens"
+        }
+      ],
+      "disease": [
+        {
+          "raw": "ARDS",
+          "term_id": "MONDO:0006502",
+          "label": "acute respiratory distress syndrome",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.95,
+          "review": false
+        },
+        {
+          "raw": "CoV\u20102 infection",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.95,
+          "review": false
+        },
+        {
+          "raw": "Coronavirus disease",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.95,
+          "review": false
+        }
+      ],
+      "tissue": [
+        {
+          "raw": "lung",
+          "term_id": "UBERON:0002048",
+          "label": "lung",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        }
+      ],
+      "assay": [
+        {
+          "raw": "single-cell RNA sequencing",
+          "term_id": "EFO:0008913",
+          "label": "single-cell RNA sequencing",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 1.0,
+          "review": false
+        }
+      ]
+    }
+  },
+  {
+    "pmid": "41532065",
+    "title": "Integrated Mendelian Randomization and Single-Cell RNA Sequencing Analyses Reveal Lactate Metabolism as a Key Pathway in COVID-19-Induced Pulmonary Fibrosis.",
+    "journal": "Canadian respiratory journal",
+    "year": "2026",
+    "doi": "10.1155/carj/1049336",
+    "datasets": [
+      "GSE149878",
+      "GSE161382",
+      "GSE163919",
+      "GSE171524",
+      "GSE171668"
+    ],
+    "harmonized": {
+      "organism": [
+        {
+          "term_id": "NCBITaxon:186672",
+          "label": "NCBITaxon:186672"
+        },
+        {
+          "term_id": "NCBITaxon:33703",
+          "label": "NCBITaxon:33703"
+        },
+        {
+          "term_id": "NCBITaxon:694009",
+          "label": "NCBITaxon:694009"
+        },
+        {
+          "term_id": "NCBITaxon:9989",
+          "label": "NCBITaxon:9989"
+        }
+      ],
+      "disease": [
+        {
+          "raw": "2 infection",
+          "term_id": "MONDO:0100360",
+          "label": "herpes simplex type 2 infectious disease",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.5,
+          "review": true
+        },
+        {
+          "raw": "COVID-19",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        },
+        {
+          "raw": "COVID-19 infection",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:fuzzy",
+          "confidence": 0.9,
+          "review": false
+        }
+      ],
+      "tissue": [
+        {
+          "raw": "lung",
+          "term_id": "UBERON:0002048",
+          "label": "lung",
+          "method": "resolver:exact",
+          "confidence": 1.0,
+          "review": false
+        }
+      ],
+      "assay": [
+        {
+          "raw": "single-cell RNA sequencing",
+          "term_id": "EFO:0008913",
+          "label": "single-cell RNA sequencing",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 1.0,
+          "review": false
+        }
+      ]
+    }
+  },
+  {
+    "pmid": "42328235",
+    "title": "Prioritizing long COVID related single nucleotide polymorphisms by mining genome-wide association studies of COVID-19 susceptibility and hospitalization.",
+    "journal": "Frontiers in systems biology",
+    "year": "2026",
+    "doi": "10.3389/fsysb.2026.1797543",
+    "datasets": [],
+    "harmonized": {
+      "organism": [
+        {
+          "term_id": "NCBITaxon:1284398",
+          "label": "NCBITaxon:1284398"
+        },
+        {
+          "term_id": "NCBITaxon:2697049",
+          "label": "NCBITaxon:2697049"
+        },
+        {
+          "term_id": "NCBITaxon:2901879",
+          "label": "NCBITaxon:2901879"
+        },
+        {
+          "term_id": "NCBITaxon:694009",
+          "label": "NCBITaxon:694009"
+        }
+      ],
+      "disease": [
+        {
+          "raw": "-19",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "resolver:fuzzy",
+          "confidence": 0.9,
+          "review": false
+        },
+        {
+          "raw": "-2 infection",
+          "term_id": "MONDO:0021183",
+          "label": "HTLV-2 infection",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.7,
+          "review": true
+        },
+        {
+          "raw": "-CoV-2 infection",
+          "term_id": "MONDO:0100096",
+          "label": "COVID-19",
+          "method": "deepseek:deepseek-reasoner",
+          "confidence": 0.95,
+          "review": false
+        }
+      ],
+      "tissue": [],
+      "assay": []
+    }
+  }
+]

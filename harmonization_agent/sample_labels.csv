@@ -1,0 +1,44 @@
+field,value
+cell_type,T cells
+cell_type,CD4+ T cells
+cell_type,CD8+ cytotoxic T lymphocytes
+cell_type,regulatory T cells
+cell_type,gamma delta T cells
+cell_type,naive B cells
+cell_type,memory B cells
+cell_type,plasma cells
+cell_type,natural killer cells
+cell_type,classical monocytes
+cell_type,non-classical monocytes
+cell_type,plasmacytoid dendritic cells
+cell_type,conventional dendritic cells
+cell_type,Kupffer cells
+cell_type,alveolar macrophages
+cell_type,monocyte-derived macrophages
+cell_type,hepatocytes
+cell_type,cholangiocytes
+cell_type,hepatic stellate cells
+cell_type,liver sinusoidal endothelial cells
+cell_type,alveolar type 1 cells
+cell_type,alveolar type 2 cells
+cell_type,ciliated cells
+cell_type,club cells
+cell_type,goblet cells
+cell_type,basal cells
+cell_type,mast cells
+cell_type,neutrophils
+cell_type,eosinophils
+cell_type,fibroblasts
+cell_type,myofibroblasts
+cell_type,pericytes
+disease,SARS-CoV-2 infection
+disease,idiopathic pulmonary fibrosis
+disease,lung adenocarcinoma
+disease,liver cirrhosis
+disease,healthy control
+tissue,peripheral blood
+tissue,lung parenchyma
+tissue,liver
+assay,10x 3' v3
+assay,Smart-seq2
+assay,single-nucleus RNA-seq

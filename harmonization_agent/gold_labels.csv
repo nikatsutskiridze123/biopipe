@@ -1,0 +1,56 @@
+field,value,expected_term_id,expected_scope,split
+cell_type,T cells,CL:0000084,,train
+cell_type,CD4+ T cells,CL:0000624,,train
+cell_type,CD8+ cytotoxic T lymphocytes,CL:0000794,,holdout
+cell_type,regulatory T cells,CL:0000815,,train
+cell_type,gamma delta T cells,CL:0000798,,train
+cell_type,naive B cells,CL:0000788,,train
+cell_type,memory B cells,CL:0000787,,train
+cell_type,plasma cells,CL:0000786,,train
+cell_type,natural killer cells,CL:0000623,,train
+cell_type,classical monocytes,CL:0000860,,train
+cell_type,non-classical monocytes,CL:0000875,,holdout
+cell_type,plasmacytoid dendritic cells,CL:0000784,,holdout
+cell_type,conventional dendritic cells,CL:0000990,,train
+cell_type,Kupffer cells,CL:0000091,,holdout
+cell_type,alveolar macrophages,CL:0000583,,train
+cell_type,monocyte-derived macrophages,,unverified,train
+cell_type,hepatocytes,CL:0000182,,train
+cell_type,cholangiocytes,CL:1000488,,train
+cell_type,hepatic stellate cells,CL:0000632,,holdout
+cell_type,liver sinusoidal endothelial cells,CL:1000398,,train
+cell_type,alveolar type 1 cells,CL:0002062,,holdout
+cell_type,alveolar type 2 cells,CL:0002063,,train
+cell_type,ciliated cells,CL:0000064,,train
+cell_type,club cells,CL:0000158,,train
+cell_type,goblet cells,CL:0000160,,holdout
+cell_type,basal cells,CL:0000646,,train
+cell_type,mast cells,CL:0000097,,train
+cell_type,neutrophils,CL:0000775,,train
+cell_type,eosinophils,CL:0000771,,holdout
+cell_type,fibroblasts,CL:0000057,,train
+cell_type,myofibroblasts,CL:0000186,,holdout
+cell_type,pericytes,CL:0000669,,train
+disease,SARS-CoV-2 infection,MONDO:0100096,,train
+disease,idiopathic pulmonary fibrosis,MONDO:0800504,,holdout
+disease,lung adenocarcinoma,MONDO:0005061,,train
+disease,liver cirrhosis,MONDO:0005155,,train
+disease,healthy control,PATO:0000461,,holdout
+tissue,peripheral blood,UBERON:0000178,,train
+tissue,lung parenchyma,UBERON:0008946,,holdout
+tissue,liver,UBERON:0002107,,train
+assay,10x 3' v3,EFO:0009922,,train
+assay,Smart-seq2,EFO:0008931,,holdout
+assay,single-nucleus RNA-seq,EFO:0009809,,train
+disease,AD,MONDO:0004975,nervous_system,train
+disease,PD,MONDO:0005180,nervous_system,train
+disease,MS,MONDO:0005301,nervous_system,train
+disease,ALS,MONDO:0004976,nervous_system,train
+disease,HD,MONDO:0007739,nervous_system,train
+disease,AD,MONDO:0004980,integumentary,train
+disease,T1D,MONDO:0005147,,train
+disease,T2D,MONDO:0005148,,train
+disease,AD,,ambiguous,holdout
+disease,PD,,ambiguous,holdout
+disease,MS,,ambiguous,holdout
+disease,HD,,ambiguous,holdout
